@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autorização concluída</title>
+<style>
+  :root {
+    --bg:#f4f5f8; --card:#fff; --linha:#e3e6ec; --txt:#1a1d24;
+    --fraco:#5f6674; --azul:#1d6fe8; --verde:#0e9f6e; --vermelho:#d64545;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0f1115; --card:#171a21; --linha:#242832; --txt:#e6e8ee;
+      --fraco:#9aa1b1; --azul:#4b8bff; --verde:#3ecf8e; --vermelho:#ff6b6b;
+    }
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; background:var(--bg); color:var(--txt);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .card {
+    background:var(--card); border:1px solid var(--linha); border-radius:16px;
+    padding:36px 30px; max-width:520px; width:100%; text-align:center;
+  }
+  .icone { font-size:46px; line-height:1; margin-bottom:14px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { color:var(--fraco); margin:0 0 22px; }
+  .codigo {
+    background:var(--bg); border:2px dashed var(--linha); border-radius:12px;
+    padding:18px 14px; font-family:ui-monospace,Consolas,monospace;
+    font-size:19px; font-weight:600; word-break:break-all; user-select:all;
+    margin-bottom:16px; line-height:1.45;
+  }
+  button {
+    background:var(--azul); color:#fff; border:0; border-radius:10px;
+    padding:14px 26px; font:inherit; font-size:16px; font-weight:600;
+    cursor:pointer; width:100%;
+  }
+  button:hover { filter:brightness(1.08); }
+  button.ok { background:var(--verde); }
+  .passos {
+    text-align:left; margin-top:26px; padding-top:22px;
+    border-top:1px solid var(--linha); color:var(--fraco); font-size:14.5px;
+  }
+  .passos b { color:var(--txt); }
+  .erro { color:var(--vermelho); }
+</style>
+</head>
+<body>
+<div class="card" id="card"></div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const code = q.get("code");
+  const erro = q.get("error");
+  const card = document.getElementById("card");
+
+  if (code) {
+    card.innerHTML = `
+      <div class="icone">✅</div>
+      <h1>Autorização concluída</h1>
+      <p>Falta um passo: envie o código abaixo para quem te mandou o link.</p>
+      <div class="codigo" id="cod">${code.replace(/[<>&"]/g, "")}</div>
+      <button id="bt">Copiar código</button>
+      <div class="passos">
+        <b>O que fazer agora:</b><br>
+        1. Toque em <b>Copiar código</b><br>
+        2. Cole na conversa do WhatsApp e envie<br>
+        3. Avise que enviou — o código expira em poucos minutos
+      </div>`;
+
+    document.getElementById("bt").onclick = function () {
+      const txt = code;
+      const fim = () => {
+        this.textContent = "✓ Copiado! Agora cole no WhatsApp";
+        this.classList.add("ok");
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(txt).then(fim, antigo);
+      } else { antigo(); }
+
+      function antigo() {
+        const ta = document.createElement("textarea");
+        ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta); fim();
+      }
+    };
+  } else if (erro) {
+    card.innerHTML = `
+      <div class="icone">⚠️</div>
+      <h1>A autorização não foi concluída</h1>
+      <p class="erro">${erro.replace(/[<>&"]/g, "")}</p>
+      <div class="passos">
+        Avise quem te mandou o link. Pode ser que a autorização tenha sido
+        recusada, ou que você não esteja logado na conta certa do Mercado Livre.
+      </div>`;
+  } else {
+    card.innerHTML = `
+      <div class="icone">🔗</div>
+      <h1>Nada por aqui</h1>
+      <p>Esta página só funciona quando aberta pelo link de autorização
+         do Mercado Livre.</p>`;
+  }
+</script>
+</body>
+</html>
